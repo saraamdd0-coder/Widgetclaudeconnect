@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mis carpetas</title>
+  <style>
+    :root {
+      --bg-outer: #191919;
+      --bg-board: #181818;
+      --bg-surface: #1c1e22;
+      --bg-input: #23252a;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.28);
+      --text-main: #f4f5f7;
+      --text-sub: #9a9fa8;
+      --text-muted: #6d727c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    html,
+    body {
+      background: var(--bg-outer);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .board {
+      width: 100%;
+      max-width: 940px;
+      background: var(--bg-board);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 34px 38px 42px;
+      position: relative;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+
+    .date-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 12px;
+    }
+
+    .actions-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ghost-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 12px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .ghost-btn:hover {
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+
+    /* En modo embed de Notion puedes ocultar los botones de edición añadiendo &embed=1 */
+    body.embed-clean .actions-right {
+      display: none;
+    }
+
+    h1 {
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--text-sub);
+      font-size: 14px;
+      margin-bottom: 34px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 26px;
+      align-items: start;
+    }
+
+    .folder-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .delete-badge {
+      position: absolute;
+      top: 16px;
+      right: 12px;
+      z-index: 6;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(20, 21, 24, 0.9);
+      color: var(--text-sub);
+      font-size: 12px;
+      display: none;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .board.edit-mode .delete-badge {
+      display: grid;
+    }
+
+    .delete-badge:hover {
+      background: #ef4444;
+      color: #fff;
+      border-color: #ef4444;
+    }
+
+    .folder-stage {
+      position: relative;
+      width: 100%;
+      height: 180px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .folder-back {
+      position: relative;
+      width: 90%;
+      height: 126px;
+      background: #23252a;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .folder-back::before {
+      content: "";
+      position: absolute;
+      top: -11px;
+      left: 0;
+      width: 38%;
+      height: 16px;
+      background: #23252a;
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      border-left: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .doodles-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .doodle {
+      position: absolute;
+      bottom: 58px;
+      width: 86px;
+      height: 108px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .doodle svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .doodle.left {
+      left: 17%;
+      transform: rotate(-9deg);
+    }
+
+    .doodle.right {
+      right: 15%;
+      transform: rotate(9deg);
+    }
+
+    /* Animación al pasar el cursor */
+    .folder-card:hover .doodle.left {
+      transform: translateY(-22px) rotate(-14deg) scale(1.06);
+    }
+
+    .folder-card:hover .doodle.right {
+      transform: translateY(-24px) rotate(14deg) scale(1.06);
+    }
+
+    .folder-card:focus-visible .doodle.left {
+      transform: translateY(-22px) rotate(-14deg) scale(1.06);
+    }
+
+    .folder-card:focus-visible .doodle.right {
+      transform: translateY(-24px) rotate(14deg) scale(1.06);
+    }
+
+    /* Frente translúcido tipo vidrio esmerilado */
+    .folder-front {
+      position: absolute;
+      bottom: 0;
+      width: 94%;
+      height: 108px;
+      border-radius: 16px;
+      backdrop-filter: blur(13px);
+      -webkit-backdrop-filter: blur(13px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      z-index: 3;
+      transition: transform 0.28s ease, border-color 0.28s ease;
+    }
+
+    .glass-glow {
+      position: absolute;
+      width: 145px;
+      height: 85px;
+      left: 50%;
+      top: -26px;
+      transform: translateX(-50%);
+      filter: blur(12px);
+      opacity: 0.78;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+
+    .folder-card:hover .folder-front {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .folder-card:hover .glass-glow {
+      transform: translateX(-50%) scale(1.14);
+      opacity: 0.96;
+    }
+
+    .folder-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .folder-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Nueva carpeta */
+    .new-folder-box {
+      width: 94%;
+      height: 126px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: transparent;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      color: var(--text-sub);
+      transition: all 0.25s ease;
+    }
+
+    .folder-card:hover .new-folder-box {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      transform: translateY(-3px);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.74);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 470px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #16171a;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .modal-header h2 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .close-modal {
+      background: transparent;
+      border: none;
+      color: var(--text-sub);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .field input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--border-strong);
+    }
+
+    .color-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .color-swatch {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .color-swatch.selected {
+      box-shadow: 0 0 0 2px #16171a, 0 0 0 4px #ffffff;
+      transform: scale(1.06);
+    }
+
+    .doodle-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .doodle-option {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--text-sub);
+      transition: all 0.18s ease;
+    }
+
+    .doodle-option .thumb {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+    }
+
+    .doodle-option .thumb svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .doodle-option span.lbl {
+      font-size: 11px;
+    }
+
+    .doodle-option.selected {
+      border-color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .btn-primary {
+      background: #f4f5f7;
+      color: #111214;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #23252a;
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: none;
+      z-index: 80;
+    }
+  </style>
+</head>
+<body>
+  <main class="board" id="board">
+    <div class="topbar">
+      <div class="date-pill" id="currentDatePill">📅 Diciembre, 2026</div>
+      <div class="actions-right">
+        <button class="ghost-btn" id="toggleEditBtn" type="button">Gestionar</button>
+        <button class="ghost-btn" id="copyLinkBtn" type="button">Opción 2: Copiar link Notion</button>
+        <button class="ghost-btn" id="exportHtmlBtn" type="button">Opción 1: Exportar HTML</button>
+      </div>
+    </div>
+
+    <h1>Mis carpetas</h1>
+    <p class="subtitle">Organiza tus apuntes por materia y conviértelos en material de repaso.</p>
+
+    <section class="grid" id="foldersGrid"></section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Nueva carpeta</h2>
+        <button class="close-modal" id="closeModalBtn" type="button">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="folderName">Nombre</label>
+        <input id="folderName" type="text" placeholder="Ej.: Semiótica, Gramática, Inglés B2" />
+      </div>
+
+      <div class="field">
+        <label for="claudeUrl">Enlace del artefacto en Claude</label>
+        <input id="claudeUrl" type="url" placeholder="https://claude.ai/artifacts/..." />
+      </div>
+
+      <div class="field">
+        <label for="examDate">Fecha del examen (opcional)</label>
+        <input id="examDate" type="date" />
+      </div>
+
+      <div class="field">
+        <label>Color del vidrio</label>
+        <div class="color-row" id="colorRow"></div>
+      </div>
+
+      <div class="field">
+        <label>Objetos que asoman (elige dos)</label>
+        <div class="doodle-grid" id="doodleGrid"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="ghost-btn" id="cancelModalBtn" type="button">Cancelar</button>
+        <button class="btn-primary" id="createFolderBtn" type="button">Crear carpeta</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const GLASS_COLORS = [
+      { id: "white", swatch: "#f2f2f2", tint: "rgba(242, 242, 242, 0.16)", glow: "rgba(255, 255, 255, 0.45)" },
+      { id: "blue",  swatch: "#cfe2f7", tint: "rgba(180, 212, 248, 0.20)", glow: "rgba(147, 197, 253, 0.55)" },
+      { id: "peach", swatch: "#f6d
